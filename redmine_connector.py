@@ -5,21 +5,21 @@
 # Licensed under Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0.txt)
 
 # Python 3 Compatibility imports
-from __future__ import print_function, unicode_literals
 
 # Phantom App imports
+import json
+from datetime import datetime, timedelta
+from urllib.parse import quote
+
+import dateutil.parser
 import phantom.app as phantom
-from phantom.base_connector import BaseConnector
-from phantom.action_result import ActionResult
 import phantom.rules as Rules
+import requests
+from bs4 import BeautifulSoup
+from phantom.action_result import ActionResult
+from phantom.base_connector import BaseConnector
 
 from redmine_consts import *
-import requests
-import json
-from urllib.parse import quote
-from bs4 import BeautifulSoup
-from datetime import datetime, timedelta
-import dateutil.parser
 
 
 class RetVal(tuple):
@@ -31,7 +31,7 @@ class RedmineConnector(BaseConnector):
     def __init__(self):
 
         # Call the BaseConnectors init first
-        super(RedmineConnector, self).__init__()
+        super().__init__()
 
         self._state = None
 
@@ -69,9 +69,9 @@ class RedmineConnector(BaseConnector):
 
         try:
             if error_code in ERR_CODE_MSG:
-                error_text = "Error Message: {0}".format(error_msg)
+                error_text = f"Error Message: {error_msg}"
             else:
-                error_text = "Error Code: {0}. Error Message: {1}".format(error_code, error_msg)
+                error_text = f"Error Code: {error_code}. Error Message: {error_msg}"
         except Exception:
             self.debug_print(PARSE_ERR_MSG)
             error_text = PARSE_ERR_MSG
@@ -143,7 +143,7 @@ class RedmineConnector(BaseConnector):
         except Exception:
             error_text = REDMINE_UNABLE_TO_PARSE_ERR_DETAILS
 
-        message = "Status Code: {0}. Data from server:\n{1}\n".format(status_code, error_text)
+        message = f"Status Code: {status_code}. Data from server:\n{error_text}\n"
 
         message = message.replace("{", "{{").replace("}", "}}")
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -215,7 +215,7 @@ class RedmineConnector(BaseConnector):
             request_func = getattr(requests, method)
         except AttributeError:
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, "Invalid method: {0}".format(method)),
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"),
                 resp_json,
             )
 
@@ -292,7 +292,7 @@ class RedmineConnector(BaseConnector):
         """Update an existing phantom container with new ticket information"""
 
         updated_container = self._create_ticket_container_json(ticket)
-        url = "{0}rest/container/{1}".format(self.get_phantom_base_url(), container_id)
+        url = f"{self.get_phantom_base_url()}rest/container/{container_id}"
 
         try:
             requests.post(url, data=(json.dumps(updated_container)), verify=False)
@@ -305,9 +305,7 @@ class RedmineConnector(BaseConnector):
 
         ticket_id = ticket[REDMINE_TICKET_JSON_ID]
 
-        url = '{0}rest/container?_filter_source_data_identifier="{1}"&_filter_asset={2}'.format(
-            self.get_phantom_base_url(), ticket_id, self.get_asset_id()
-        )
+        url = f'{self.get_phantom_base_url()}rest/container?_filter_source_data_identifier="{ticket_id}"&_filter_asset={self.get_asset_id()}'
         try:
             r = requests.get(url, verify=False)
             resp_json = r.json()
@@ -335,7 +333,7 @@ class RedmineConnector(BaseConnector):
 
         primary = ticket[REDMINE_TICKET_JSON_ID]
         secondary = ticket.get("subject")
-        return "{} - {}".format(primary, secondary)
+        return f"{primary} - {secondary}"
 
     def _create_ticket_container_json(self, ticket):
         """Creates a new phantom container based on ticket information"""
@@ -462,9 +460,7 @@ class RedmineConnector(BaseConnector):
             success, message, vault_info = Rules.vault_info(vault_id=vault_id)
             vault_info = list(vault_info)
             self.debug_print(
-                "Rules.vault_info results: success: {}, message: {}, info: {}".format(
-                    success, message, vault_info
-                )
+                f"Rules.vault_info results: success: {success}, message: {message}, info: {vault_info}"
             )
             if not vault_info:
                 return action_result.set_status(phantom.APP_ERROR, REDMINE_ERR_GETTING_VAULT_INFO)
@@ -591,7 +587,7 @@ class RedmineConnector(BaseConnector):
 
     def _handle_create_ticket(self, param):
         """Creates a new ticket on Redmine"""
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Parameters
@@ -657,7 +653,7 @@ class RedmineConnector(BaseConnector):
 
     def _handle_update_ticket(self, param):
         """Updates a ticket bases on a provided JSON dictionary. Also allows attaching files from vault"""
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Parameters
@@ -708,7 +704,7 @@ class RedmineConnector(BaseConnector):
 
     def _handle_add_comment(self, param):
         """Creates a comment on an existing ticket"""
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Parameters
@@ -742,7 +738,7 @@ class RedmineConnector(BaseConnector):
 
     def _handle_list_tickets(self, param):
         """Retrieves a list of tickets"""
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Parameters
@@ -789,7 +785,7 @@ class RedmineConnector(BaseConnector):
 
     def _handle_get_ticket(self, param):
         """Get information about a single ticket from Redmine"""
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Parameters
@@ -806,7 +802,7 @@ class RedmineConnector(BaseConnector):
 
     def _handle_delete_ticket(self, param):
         """Deletes a ticket in Redmine"""
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Parameters
@@ -832,7 +828,7 @@ class RedmineConnector(BaseConnector):
 
     def _handle_set_status(self, param):
         """Updates a ticket's status in Redmine"""
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Parameters
@@ -941,8 +937,9 @@ class RedmineConnector(BaseConnector):
 
 
 def main():
-    import pudb
     import argparse
+
+    import pudb
 
     pudb.set_trace()
 

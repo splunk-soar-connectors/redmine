@@ -1,7 +1,7 @@
 # Redmine
 
 Publisher: Splunk Community <br>
-Connector Version: 1.0.1 <br>
+Connector Version: 1.1.0 <br>
 Product Vendor: Redmine <br>
 Product Name: Redmine <br>
 Minimum Product Version: 7.0.0

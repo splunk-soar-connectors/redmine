@@ -1,4 +1,4 @@
-# File: redmine_consts.py
+# This source file is redmine_consts.py.
 #
 # Copyright (c) 2021-2026 Splunk Inc.
 #
